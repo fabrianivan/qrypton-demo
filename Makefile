@@ -1,4 +1,4 @@
-.PHONY: test examples bench wire polyglot-bench all
+.PHONY: test examples bench bench-json wire polyglot-bench charts all
 
 test:
 	cargo test --release
@@ -10,13 +10,19 @@ examples:
 	cargo run --release --example 04_firmware_root_of_trust
 	cargo run --release --example 05_attack_simulator
 
+wire:
+	cargo run --release --bin wire_report
+
 bench:
 	cargo run --release --bin bench
 
-wire:
-	cargo run --release --bin wire_report
+bench-json:
+	cargo run --release --bin bench_json
 
 polyglot-bench:
 	./polyglot/bench_all.sh
 
-all: test examples wire bench polyglot-bench
+charts: bench-json polyglot-bench
+	python3 scripts/generate_charts.py
+
+all: test examples wire bench charts
