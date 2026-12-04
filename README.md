@@ -237,4 +237,4 @@ Interleaved scatter dot plots (*titik-titik* per iteration) and overlaid histogr
 
 ## License
 
-Dual-licensed under Apache-2.0 or MIT, matching [`code-alchemica/qrypton`](https://github.com/code-alchemica/qrypton).
+Dual-licensed under **[Apache-2.0](LICENSE-APACHE)** or **[MIT](LICENSE-MIT)**, matching [`code-alchemica/qrypton`](https://github.com/code-alchemica/qrypton).
