@@ -9,6 +9,7 @@ examples:
 	cargo run --release --example 03_encrypted_streaming_backup
 	cargo run --release --example 04_firmware_root_of_trust
 	cargo run --release --example 05_attack_simulator
+	cargo run --release --example 06_password_vault_and_auth
 
 wire:
 	cargo run --release --bin wire_report

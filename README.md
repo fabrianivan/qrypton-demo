@@ -26,7 +26,7 @@ Comprehensive security verification, offensive red-team attack simulations, mult
 
 ```bash
 make test            # 16 comprehensive security, concurrency, entropy, timing & zeroization tests
-make examples        # All 5 interactive examples + 12-vector red-team attack simulator
+make examples        # All 6 interactive examples (incl. Argon2id password security & 12-vector attack simulator)
 make wire            # Exact key, signature, and envelope framing overhead breakdown
 make bench           # Human-readable Rust release benchmark tables
 make bench-json      # Full JSON telemetry + raw sample points + 1..8T scaling + side-channel A/B
@@ -231,6 +231,7 @@ Interleaved scatter dot plots (*titik-titik* per iteration) and overlaid histogr
 - [`examples/03_encrypted_streaming_backup.rs`](examples/03_encrypted_streaming_backup.rs) — 4 MiB STREAM encrypted backup (**515.6 MiB/s**, 0.157% overhead) + truncation & trailing-byte defense
 - [`examples/04_firmware_root_of_trust.rs`](examples/04_firmware_root_of_trust.rs) — FIPS 205 SLH-DSA-SHAKE-256f & 256s stateless hash-based Root of Trust signing
 - [`examples/05_attack_simulator.rs`](examples/05_attack_simulator.rs) — Interactive 12-vector red-team offensive security suite
+- [`examples/06_password_vault_and_auth.rs`](examples/06_password_vault_and_auth.rs) — Zero-Trust Password Security: **Argon2id (64 MiB) + Qrypton CMT-4 AEAD** Password-Based Encryption (with KDF-downgrade & cross-context AAD defense) + **Database Password Auth with Qrypton Server Pepper-at-Rest** (user-bound AAD & seamless offline pepper rotation)
 
 ---
 
