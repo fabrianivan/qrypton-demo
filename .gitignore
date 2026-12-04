@@ -1,0 +1,4 @@
+/target
+/.qrypton-release
+/polyglot/build
+.DS_Store
