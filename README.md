@@ -1,36 +1,37 @@
 # qrypton-demo
 
-Comprehensive security verification, offensive red-team attack simulations, multi-core scaling benchmarks, constant-time side-channel telemetry, wire-format analysis, and **10-language FFI benchmarks** built directly against [**code-alchemica/qrypton**](https://github.com/code-alchemica/qrypton) ([`v0.1.0`](https://github.com/code-alchemica/qrypton/releases/tag/v0.1.0)).
+Comprehensive security verification, **16-vector** offensive red-team attack simulations, multi-core scaling benchmarks, constant-time side-channel telemetry, wire-format analysis, and **10-language FFI benchmarks** built directly against [**code-alchemica/qrypton**](https://github.com/code-alchemica/qrypton) (`main` @ [`c03722c`](https://github.com/code-alchemica/qrypton/commit/c03722cb), post-PR #4/#5/#6 hardening).
 
-> Every chart, individual data point (*titik-titik* raw sample distributions), percentile (`min / p50 / p95 / p99 / mean`), throughput curve, and attack response below was captured live from `code-alchemica/qrypton` tag `v0.1.0` (`37e64492`) and its SHA-256-verified release archive `qrypton-0.1.0-aarch64-apple-darwin.tar.gz`. Full raw JSON telemetry is preserved in [`results/benchmarks.json`](results/benchmarks.json) and [`results/polyglot.json`](results/polyglot.json).
+> Every chart, individual data point (*titik-titik* raw sample distributions), percentile (`min / p50 / p95 / p99 / mean`), throughput curve, and attack response below was captured live from `code-alchemica/qrypton` `main` (`c03722cb`) and its hardened 72-symbol C ABI `libqrypton_ffi.dylib`. Full raw JSON telemetry is preserved in [`results/benchmarks.json`](results/benchmarks.json) and [`results/polyglot.json`](results/polyglot.json).
 
 ---
 
-## Executive Highlights (Apple M1 Pro, Release Fat-LTO)
+## Executive Highlights (Apple M1 Pro, Release Fat-LTO, `c03722c`)
 
 | Metric | Measured Result |
 | :--- | :--- |
-| **Peak Single-Core CMT-4 AEAD Throughput** | **751.4 MiB/s** encrypt (256 KiB) / **599.1 MiB/s** decrypt |
-| **Peak 8-Core Parallel CMT-4 AEAD Throughput** | **2.20 GiB/s** aggregate (64 KiB blocks, **4.51x** speedup) |
-| **Forward-Secure STREAM (64–256 KiB chunks)** | **633.1 MiB/s** encrypt / **513.7 MiB/s** decrypt (0.127% overhead at 16 MiB) |
-| **Hybrid KEM (X25519 + ML-KEM-1024)** | **84.8 µs** KeyGen · **152.6 µs** Encaps · **146.4 µs** Decaps (**21,671 encaps/s** on 8T) |
-| **IND-CCA2 Side-Channel Symmetry (1,000 samples)** | Valid **151.33 µs** vs Implicit Reject **151.38 µs** (**1.000x** ratio!) |
-| **Hybrid Signatures (Ed25519 + ML-DSA-87)** | **182.2 µs** Verify (5,489 ops/s) · **343.0 µs** Sign (det.) · **1.005x** AND symmetry |
-| **PQ Double Ratchet (`QryptonSession`)** | **10.6 µs** symmetric msg (**94,118 msg/s**) · **429.3 µs** full PQ KEM ratchet step |
-| **10-Language FFI Parity (Suite `0x0002`, 1 KiB)** | All 10 languages (**Rust, C11, C++20, Swift 6, Node.js, Java, C#, Go, Python 3, Ruby**) **PASS** |
-| **Security & Attack Verification** | **16/16** automated conformance/stress tests + **12/12** live red-team attacks **BLOCKED** |
+| **Peak Single-Core CMT-4 AEAD Throughput** | **706.3 MiB/s** encrypt (256 KiB) / **555.8 MiB/s** decrypt (512 KiB) |
+| **Peak 8-Core Parallel CMT-4 AEAD Throughput** | **3.68 GiB/s** aggregate (64 KiB blocks, **5.88x** speedup) |
+| **Forward-Secure STREAM (64–256 KiB chunks)** | **611.5 MiB/s** encrypt (4 MiB) / **517.9 MiB/s** decrypt (1 MiB) · **0.127%** overhead at 16 MiB |
+| **Hybrid KEM (X25519 + ML-KEM-1024)** | **99.9 µs** KeyGen · **174.9 µs** Encaps · **160.7 µs** Decaps (**29,046 encaps/s** on 8T, **5.29x**) |
+| **IND-CCA2 Side-Channel Symmetry (1,000 samples)** | Valid **159.29 µs** vs Implicit Reject **158.83 µs** (**0.997x** ratio, Welch's $t = +0.17$) |
+| **Hybrid Signatures (Ed25519 + ML-DSA-87)** | **198.8 µs** Verify (5,029 ops/s) · **709.4 µs** Sign (hedged) · **14,743 open-auth/s** on 8T (**6.01x**) |
+| **PQ Double Ratchet (`QryptonSession`)** | **12.2 µs** symmetric msg (**81,633 msg/s**) · **491.8 µs** PQ KEM ratchet · **888.0 µs** handshake |
+| **10-Language FFI Parity (Suite `0x0002`, 1 KiB)** | All 10 languages (**Java, Go, Node.js, Swift 6, C++20, C11, Ruby, C#, Python 3, Rust**) **PASS** |
+| **Upstream Core + FFI Test Suite (`c03722c`)** | **61/61 PASS** (22 unit + 7 NIST ACVP/RFC KATs + 24 core security + 8 C ABI FFI security) |
+| **Demo Security & Attack Verification** | **21/21** automated conformance/security tests + **16/16** live red-team attacks **BLOCKED** |
 
 ---
 
 ## Quick Start
 
 ```bash
-make test            # 16 comprehensive security, concurrency, entropy, timing & zeroization tests
-make examples        # All 6 interactive examples (incl. Argon2id password security & 12-vector attack simulator)
+make test            # 21 comprehensive security, concurrency, entropy, timing & zeroization tests
+make examples        # All 6 interactive examples (incl. Argon2id password security & 16-vector attack simulator)
 make wire            # Exact key, signature, and envelope framing overhead breakdown
 make bench           # Human-readable Rust release benchmark tables
 make bench-json      # Full JSON telemetry + raw sample points + 1..8T scaling + side-channel A/B
-make polyglot-bench  # Downloads & SHA-256 verifies v0.1.0 dylib, benchmarks all 10 languages
+make polyglot-bench  # Benchmarks all 10 languages against libqrypton_ffi (supports QRYPTON_SRC_DIR=/path/to/qrypton)
 make charts          # Re-runs telemetry and regenerates all 6 high-DPI charts in charts/
 ```
 
@@ -40,7 +41,7 @@ make charts          # Re-runs telemetry and regenerates all 6 high-DPI charts i
 
 | Parameter | Value |
 | :--- | :--- |
-| **Library Release** | [`code-alchemica/qrypton` `v0.1.0`](https://github.com/code-alchemica/qrypton/releases/tag/v0.1.0) (`37e64492`, features: `slh-dsa,hardening`) |
+| **Library Revision** | [`code-alchemica/qrypton` `main` @ `c03722c`](https://github.com/code-alchemica/qrypton/commit/c03722cb) (features: `slh-dsa,hardening`, MSRV `1.88`) |
 | **CPU / RAM** | Apple M1 Pro (8 cores, ARM64), 16 GiB RAM |
 | **OS** | macOS (`aarch64-apple-darwin`) |
 | **Rust Compiler** | `rustc 1.99.1` (`opt-level = 3`, `lto = "fat"`, `codegen-units = 1`, `overflow-checks = true`) |
@@ -56,28 +57,28 @@ Every translucent dot (*titik-titik*) represents an actual measured iteration in
 
 | Operation | Category | Iters | Min | p50 | p95 | p99 | Mean | Throughput |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| CMT-4 AEAD Decrypt (1 KiB) | AEAD | 500 | 2.8 µs | **2.8 µs** | 3.0 µs | 3.2 µs | 2.9 µs | **352,858 ops/s** |
-| CMT-4 AEAD Encrypt (1 KiB) | AEAD | 500 | 3.8 µs | **4.0 µs** | 4.3 µs | 10.2 µs | 4.1 µs | **252,653 ops/s** |
-| PQ Ratchet Sym Msg (1 KiB) | Ratchet | 400 | 10.5 µs | **10.6 µs** | 11.0 µs | 11.6 µs | 10.8 µs | **94,118 ops/s** |
-| Hybrid KEM KeyGen | KEM | 300 | 83.8 µs | **84.8 µs** | 98.8 µs | 122.7 µs | 87.0 µs | 11,799 ops/s |
-| Hybrid KEM Decapsulate | KEM | 300 | 144.5 µs | **146.4 µs** | 160.4 µs | 198.2 µs | 148.9 µs | 6,830 ops/s |
-| Hybrid KEM Encapsulate | KEM | 300 | 151.7 µs | **152.6 µs** | 173.3 µs | 196.7 µs | 155.5 µs | 6,552 ops/s |
-| Envelope Open Anon (1 KiB) | Envelope | 250 | 153.8 µs | **155.8 µs** | 172.1 µs | 188.5 µs | 157.1 µs | 6,421 ops/s |
-| Envelope Seal Anon (1 KiB) | Envelope | 250 | 162.1 µs | **167.5 µs** | 217.7 µs | 349.0 µs | 176.2 µs | 5,970 ops/s |
-| Hybrid Sig Verify (Strict AND) | Signature | 250 | 181.2 µs | **182.2 µs** | 208.1 µs | 228.9 µs | 185.4 µs | 5,489 ops/s |
-| Hybrid Sig Sign (det.) | Signature | 250 | 331.7 µs | **343.0 µs** | 397.7 µs | 447.4 µs | 350.2 µs | 2,915 ops/s |
-| Envelope Open Auth (1 KiB) | Envelope | 250 | 339.1 µs | **350.0 µs** | 414.1 µs | 575.6 µs | 361.2 µs | 2,857 ops/s |
-| Hybrid Sig KeyGen | Signature | 250 | 356.1 µs | **361.5 µs** | 407.2 µs | 426.5 µs | 367.3 µs | 2,766 ops/s |
-| PQ Ratchet KEM Step (1 KiB) | Ratchet | 200 | 413.7 µs | **429.3 µs** | 710.8 µs | 1.06 ms | 468.8 µs | 2,329 ops/s |
-| Hybrid Sig Sign (hedged) | Signature | 250 | 339.7 µs | **1.04 ms** | 3.78 ms | 17.47 ms | 1.62 ms | 958 ops/s |
-| Envelope Seal Auth (1 KiB) | Envelope | 250 | 506.8 µs | **1.49 ms** | 13.89 ms | 31.91 ms | 3.73 ms | 672 ops/s |
-| PQ Ratchet Handshake | Ratchet | 150 | 824.1 µs | **1.57 ms** | 6.60 ms | 101.30 ms | 4.24 ms | 638 ops/s |
-| SLH-DSA-256f Verify (FIPS 205) | Root-of-Trust | 80 | 1.65 ms | **1.70 ms** | 2.60 ms | 6.66 ms | 1.82 ms | 589 ops/s |
-| SLH-DSA-256s Verify (FIPS 205) | Root-of-Trust | 80 | 859.5 µs | **2.32 ms** | 20.49 ms | 47.07 ms | 4.69 ms | 432 ops/s |
-| SLH-DSA-256f KeyGen (FIPS 205) | Root-of-Trust | 30 | 3.15 ms | **3.25 ms** | 3.87 ms | 5.65 ms | 3.38 ms | 307 ops/s |
-| SLH-DSA-256f Sign (FIPS 205) | Root-of-Trust | 12 | 69.45 ms | **89.76 ms** | 278.75 ms | 278.75 ms | 110.63 ms | 11 ops/s |
+| CMT-4 AEAD Decrypt (1 KiB) | AEAD | 500 | 3.2 µs | **3.3 µs** | 3.4 µs | 3.5 µs | 4.5 µs | **303,767 ops/s** |
+| CMT-4 AEAD Encrypt (1 KiB) | AEAD | 500 | 4.5 µs | **4.6 µs** | 4.8 µs | 5.0 µs | 4.7 µs | **216,216 ops/s** |
+| PQ Ratchet Sym Msg (1 KiB) | Ratchet | 400 | 12.1 µs | **12.2 µs** | 13.4 µs | 22.5 µs | 12.9 µs | **81,633 ops/s** |
+| Hybrid KEM KeyGen | KEM | 300 | 91.6 µs | **99.9 µs** | 167.8 µs | 416.9 µs | 109.0 µs | 10,008 ops/s |
+| Hybrid KEM Decapsulate | KEM | 300 | 157.6 µs | **160.7 µs** | 207.2 µs | 436.7 µs | 172.8 µs | 6,222 ops/s |
+| Envelope Open Anon (1 KiB) | Envelope | 250 | 167.7 µs | **168.2 µs** | 217.1 µs | 472.2 µs | 181.6 µs | 5,944 ops/s |
+| Hybrid KEM Encapsulate | KEM | 300 | 165.5 µs | **174.9 µs** | 250.9 µs | 546.2 µs | 186.7 µs | 5,717 ops/s |
+| Envelope Seal Anon (1 KiB) | Envelope | 250 | 176.5 µs | **191.8 µs** | 218.1 µs | 649.2 µs | 202.9 µs | 5,213 ops/s |
+| Hybrid Sig Verify (Strict AND) | Signature | 250 | 197.7 µs | **198.8 µs** | 235.0 µs | 399.9 µs | 211.6 µs | 5,029 ops/s |
+| Envelope Open Auth (1 KiB) | Envelope | 250 | 369.8 µs | **386.3 µs** | 662.4 µs | 1.12 ms | 433.2 µs | 2,588 ops/s |
+| Hybrid Sig KeyGen | Signature | 250 | 388.0 µs | **408.4 µs** | 535.8 µs | 766.4 µs | 424.4 µs | 2,449 ops/s |
+| PQ Ratchet KEM Step (1 KiB) | Ratchet | 200 | 452.4 µs | **491.8 µs** | 645.0 µs | 1.00 ms | 501.2 µs | 2,033 ops/s |
+| Hybrid Sig Sign (hedged) | Signature | 250 | 371.6 µs | **709.4 µs** | 2.96 ms | 4.76 ms | 1.16 ms | 1,410 ops/s |
+| PQ Ratchet Handshake | Ratchet | 150 | 865.1 µs | **888.0 µs** | 1.11 ms | 1.34 ms | 924.7 µs | 1,126 ops/s |
+| SLH-DSA-256s Verify (FIPS 205) | Root-of-Trust | 80 | 887.9 µs | **965.0 µs** | 1.52 ms | 1.79 ms | 990.8 µs | 1,036 ops/s |
+| Envelope Seal Auth (1 KiB) | Envelope | 250 | 552.7 µs | **1.12 ms** | 2.97 ms | 4.69 ms | 1.37 ms | 894 ops/s |
+| Hybrid Sig Sign (det.) | Signature | 250 | 1.08 ms | **1.14 ms** | 1.42 ms | 1.76 ms | 1.16 ms | 879 ops/s |
+| SLH-DSA-256f Verify (FIPS 205) | Root-of-Trust | 80 | 1.86 ms | **1.99 ms** | 2.41 ms | 2.76 ms | 2.00 ms | 504 ops/s |
+| SLH-DSA-256f KeyGen (FIPS 205) | Root-of-Trust | 30 | 3.43 ms | **3.69 ms** | 4.03 ms | 4.23 ms | 3.68 ms | 271 ops/s |
+| SLH-DSA-256f Sign (FIPS 205) | Root-of-Trust | 12 | 73.51 ms | **76.02 ms** | 82.34 ms | 82.34 ms | 76.24 ms | 13 ops/s |
 
-*(Note: ML-DSA-87 hedged rejection sampling naturally exhibits a geometric right tail visible in the purple/gold scatter dots above; deterministic signing eliminates sampling variance where fault-attack hedging is not needed.)*
+*(Note: ML-DSA-87 hedged rejection sampling naturally exhibits a geometric right tail visible in the purple/gold scatter dots above; deterministic signing removes sampling variance where fault-attack hedging is not needed.)*
 
 ---
 
@@ -89,27 +90,27 @@ Every translucent dot (*titik-titik*) represents an actual measured iteration in
 
 | Payload Size | CMT-4 AEAD Encrypt | CMT-4 AEAD Decrypt | STREAM Encrypt (64 KiB) | STREAM Decrypt (64 KiB) |
 | ---: | ---: | ---: | ---: | ---: |
-| 64 B | 20.6 MiB/s (3.0 µs) | 40.7 MiB/s (1.5 µs) | 1.1 MiB/s | 9.5 MiB/s |
-| 256 B | 70.6 MiB/s (3.5 µs) | 114.9 MiB/s (2.1 µs) | 4.4 MiB/s | 34.5 MiB/s |
-| 1 KiB | 239.1 MiB/s (4.1 µs) | 334.8 MiB/s (2.9 µs) | 17.5 MiB/s | 122.7 MiB/s |
-| 4 KiB | 475.9 MiB/s (8.2 µs) | 490.9 MiB/s (8.0 µs) | 66.2 MiB/s | 299.5 MiB/s |
-| 16 KiB | 651.0 MiB/s (24.0 µs) | 558.0 MiB/s (28.0 µs) | 181.9 MiB/s | 463.5 MiB/s |
-| 64 KiB | **730.6 MiB/s** (85.5 µs) | **598.6 MiB/s** (104.4 µs) | 427.0 MiB/s | **535.7 MiB/s** |
-| 256 KiB | **751.4 MiB/s** (332.7 µs) | **599.1 MiB/s** (417.3 µs) | 562.1 MiB/s | 460.7 MiB/s |
-| 512 KiB | 511.5 MiB/s (977.5 µs) | 380.7 MiB/s (1.31 ms) | 473.1 MiB/s | 441.5 MiB/s |
-| 1 MiB | 438.0 MiB/s (2.28 ms) | 423.2 MiB/s (2.36 ms) | 368.8 MiB/s | 295.0 MiB/s |
-| 4 MiB | 611.8 MiB/s (6.54 ms) | 526.1 MiB/s (7.60 ms) | 579.5 MiB/s | 511.4 MiB/s |
-| 16 MiB | **714.6 MiB/s** (22.39 ms) | 483.6 MiB/s (33.09 ms) | **600.9 MiB/s** | 464.0 MiB/s |
+| 64 B | 18.1 MiB/s (3.4 µs) | 37.6 MiB/s (1.6 µs) | 1.1 MiB/s | 8.6 MiB/s |
+| 256 B | 67.3 MiB/s (3.6 µs) | 110.6 MiB/s (2.2 µs) | 4.0 MiB/s | 31.3 MiB/s |
+| 1 KiB | 232.1 MiB/s (4.2 µs) | 321.0 MiB/s (3.0 µs) | 17.0 MiB/s | 113.2 MiB/s |
+| 4 KiB | 468.7 MiB/s (8.3 µs) | 475.8 MiB/s (8.2 µs) | 63.3 MiB/s | 279.0 MiB/s |
+| 16 KiB | 582.3 MiB/s (26.8 µs) | 500.7 MiB/s (31.2 µs) | 196.9 MiB/s | 443.3 MiB/s |
+| 64 KiB | 688.7 MiB/s (90.8 µs) | 518.7 MiB/s (120.5 µs) | 417.8 MiB/s | 472.3 MiB/s |
+| 256 KiB | **706.3 MiB/s** (354.0 µs) | 548.6 MiB/s (455.7 µs) | 560.7 MiB/s | 478.0 MiB/s |
+| 512 KiB | 654.3 MiB/s (764.1 µs) | **555.8 MiB/s** (899.5 µs) | 593.9 MiB/s | 477.6 MiB/s |
+| 1 MiB | 655.0 MiB/s (1.53 ms) | 531.8 MiB/s (1.88 ms) | 606.3 MiB/s | **517.9 MiB/s** |
+| 4 MiB | 656.0 MiB/s (6.10 ms) | 536.3 MiB/s (7.46 ms) | **611.5 MiB/s** | 474.9 MiB/s |
+| 16 MiB | 617.4 MiB/s (25.92 ms) | 515.4 MiB/s (31.04 ms) | 576.4 MiB/s | 479.3 MiB/s |
 
 ### B. STREAM Chunk-Size Sweep (8 MiB Payload)
 
 | Chunk Size | STREAM Encrypt | STREAM Decrypt | Total Framing Overhead |
 | ---: | ---: | ---: | ---: |
-| 4 KiB | 388.6 MiB/s (20.59 ms) | 353.2 MiB/s (22.65 ms) | 157,735 B (1.88%) |
-| 16 KiB | 544.6 MiB/s (14.69 ms) | 488.7 MiB/s (16.37 ms) | 39,463 B (0.47%) |
-| **64 KiB *(default)*** | **608.0 MiB/s** (13.16 ms) | **513.7 MiB/s** (15.57 ms) | **9,895 B (0.118%)** |
-| 256 KiB | **633.1 MiB/s** (12.64 ms) | 471.2 MiB/s (16.98 ms) | 2,503 B (0.030%) |
-| 1 MiB | 459.6 MiB/s (17.41 ms) | 377.6 MiB/s (21.19 ms) | 655 B (0.008%) |
+| 4 KiB | 348.6 MiB/s (22.95 ms) | 306.4 MiB/s (26.11 ms) | 157,735 B (1.880%) |
+| 16 KiB | 494.6 MiB/s (16.17 ms) | 435.3 MiB/s (18.38 ms) | 39,463 B (0.470%) |
+| **64 KiB *(default)*** | 560.4 MiB/s (14.28 ms) | 457.4 MiB/s (17.49 ms) | **9,895 B (0.118%)** |
+| **256 KiB** | **602.7 MiB/s** (13.27 ms) | **506.2 MiB/s** (15.80 ms) | 2,503 B (0.030%) |
+| 1 MiB | 586.8 MiB/s (13.63 ms) | 483.7 MiB/s (16.54 ms) | 655 B (0.008%) |
 
 ---
 
@@ -121,34 +122,34 @@ Each thread runs an independent lock-free `QryptonRng` instance with zero shared
 
 | Threads | Hybrid KEM Encapsulate | Signcrypted OpenAuth (1 KiB) | CMT-4 AEAD Encrypt (64 KiB) |
 | ---: | ---: | ---: | ---: |
-| 1T | 5,385 ops/s | 1,882 ops/s | 0.49 GiB/s |
-| 2T | 11,428 ops/s (2.12x) | 4,079 ops/s (2.17x) | 1.26 GiB/s (2.57x) |
-| 4T | 18,965 ops/s (3.52x) | 3,196 ops/s (1.70x) | 1.62 GiB/s (3.31x) |
-| 6T | 17,674 ops/s (3.28x) | 8,687 ops/s (4.62x) | 2.11 GiB/s (4.31x) |
-| **8T** | **21,671 ops/s (4.02x)** | **8,774 ops/s (4.66x)** | **2.20 GiB/s (4.51x)** |
+| 1T | 5,489 ops/s | 2,454 ops/s | 0.63 GiB/s |
+| 2T | 10,221 ops/s (1.86x) | 4,643 ops/s (1.89x) | 0.95 GiB/s (1.52x) |
+| 4T | 16,366 ops/s (2.98x) | 8,203 ops/s (3.34x) | 2.18 GiB/s (3.49x) |
+| 6T | 19,041 ops/s (3.47x) | 8,964 ops/s (3.65x) | 2.84 GiB/s (4.54x) |
+| **8T** | **29,046 ops/s (5.29x)** | **14,743 ops/s (6.01x)** | **3.68 GiB/s (5.88x)** |
 
-*(Apple M1 Pro consists of 6 Performance cores + 2 Efficiency cores; speedup scales cleanly up to ~4.7x across mixed P+E cores.)*
+*(Apple M1 Pro consists of 6 Performance cores + 2 Efficiency cores; speedup scales cleanly up to ~6.0x across mixed P+E cores.)*
 
 ---
 
 ## 4. All 10 Languages FFI Benchmark (`make polyglot-bench`)
 
-Every language executes a complete **Suite `0x0002` Signcrypted Roundtrip (`seal_authenticated` + `open_authenticated`, 1 KiB payload, 100 iterations)** against the official SHA-256-verified `v0.1.0` `libqrypton_ffi.dylib` release, plotting every single sample dot (*titik-titik*) alongside `p50` diamonds and `p95` tails:
+Every language executes a complete **Suite `0x0002` Signcrypted Roundtrip (`seal_authenticated` + `open_authenticated`, 1 KiB payload, 100 iterations)** against the hardened `c03722c` 72-symbol `libqrypton_ffi.dylib`, plotting every single sample dot (*titik-titik*) alongside `p50` diamonds and `p95` tails:
 
 ![10-Language FFI Benchmark with Sample Dots](charts/04_polyglot_10_languages.png)
 
 | Language | Binding Mechanism | p50 | p95 | p99 | Mean | Throughput | Status |
 | :--- | :--- | ---: | ---: | ---: | ---: | ---: | :---: |
-| **C# / .NET 10** | P/Invoke (`libqrypton_ffi`) | 1,483.8 µs | 3,547.2 µs | 4,118.7 µs | 1,710.5 µs | **674 ops/s** | **PASS** |
-| **Rust** *(baseline)* | Native crate (`forbid(unsafe_code)`) | 1,642.6 µs | 3,956.8 µs | 8,042.4 µs | 1,971.3 µs | **609 ops/s** | **PASS** |
-| **C++20** | Header-only RAII (`qrypton.hpp`) | 1,680.6 µs | 4,491.2 µs | 6,451.3 µs | 2,051.5 µs | **595 ops/s** | **PASS** |
-| **Ruby** | Stdlib `Fiddle` (`libqrypton_ffi`) | 1,739.0 µs | 4,836.0 µs | 6,472.0 µs | 2,196.7 µs | **575 ops/s** | **PASS** |
-| **Python 3** | Stdlib `ctypes` (`libqrypton_ffi`) | 1,781.2 µs | 4,326.5 µs | 7,607.5 µs | 2,132.5 µs | **561 ops/s** | **PASS** |
-| **Swift 6** | Direct C modulemap (`CQrypton`) | 1,782.1 µs | 3,919.4 µs | 7,981.9 µs | 2,112.5 µs | **561 ops/s** | **PASS** |
-| **Node.js / TS** | Native N-API addon (`libqrypton_ffi`) | 1,836.0 µs | 4,644.0 µs | 6,437.0 µs | 2,116.9 µs | **545 ops/s** | **PASS** |
-| **Go** | `cgo` (`libqrypton_ffi`) | 1,846.0 µs | 5,127.8 µs | 8,710.2 µs | 2,230.9 µs | **542 ops/s** | **PASS** |
-| **Java (JDK 27)** | JNI C bridge (`libqrypton_ffi`) | 1,862.2 µs | 4,906.8 µs | 8,019.0 µs | 2,271.6 µs | **537 ops/s** | **PASS** |
-| **C11** | Direct C ABI (`libqrypton_ffi`) | 2,187.0 µs | 5,246.0 µs | 7,740.0 µs | 2,563.0 µs | **457 ops/s** | **PASS** |
+| **Java (JDK 27)** | JNI C bridge (`libqrypton_ffi`) | 1,534.8 µs | 2,988.0 µs | 4,588.1 µs | 1,675.2 µs | **652 ops/s** | **PASS** |
+| **Go** | `cgo` (`libqrypton_ffi`) | 1,619.2 µs | 3,388.8 µs | 4,357.0 µs | 1,864.5 µs | **618 ops/s** | **PASS** |
+| **Node.js / TS** | Native N-API addon (`libqrypton_ffi`) | 1,638.0 µs | 3,623.0 µs | 4,105.0 µs | 1,886.2 µs | **610 ops/s** | **PASS** |
+| **Swift 6** | Direct C modulemap (`CQrypton`) | 1,700.2 µs | 4,303.6 µs | 7,155.0 µs | 2,140.0 µs | **588 ops/s** | **PASS** |
+| **C++20** | Header-only RAII (`qrypton.hpp`) | 1,730.5 µs | 4,530.5 µs | 8,098.1 µs | 2,117.6 µs | **578 ops/s** | **PASS** |
+| **C11** | Direct C ABI (`libqrypton_ffi`) | 1,740.0 µs | 4,408.0 µs | 5,597.0 µs | 1,977.0 µs | **575 ops/s** | **PASS** |
+| **Ruby** | Stdlib `Fiddle` (`libqrypton_ffi`) | 1,764.0 µs | 4,256.0 µs | 5,638.0 µs | 2,092.3 µs | **567 ops/s** | **PASS** |
+| **C# / .NET 10** | P/Invoke (`libqrypton_ffi`) | 1,854.9 µs | 3,561.5 µs | 4,354.4 µs | 1,967.2 µs | **539 ops/s** | **PASS** |
+| **Python 3** | Stdlib `ctypes` (`libqrypton_ffi`) | 1,858.1 µs | 4,245.0 µs | 5,415.8 µs | 2,128.8 µs | **538 ops/s** | **PASS** |
+| **Rust** *(baseline)* | Native crate (`forbid(unsafe_code)`) | 1,938.2 µs | 4,233.2 µs | 6,012.1 µs | 2,193.6 µs | **516 ops/s** | **PASS** |
 
 *(Variance between languages on 100 iterations is dominated by ML-DSA-87's randomized rejection-sampling loop rather than FFI boundary overhead, which is `< 2 µs` across all runtimes.)*
 
@@ -162,9 +163,9 @@ Interleaved scatter dot plots (*titik-titik* per iteration) and overlaid histogr
 
 | Timing Experiment | Class A p50 | Class B p50 | Median Ratio | Welch's $t$ | Audit Finding |
 | :--- | ---: | ---: | ---: | ---: | :--- |
-| **ML-KEM-1024 IND-CCA2 Decapsulation** (`Valid CT` vs `Implicit Reject CT`, 1,000 samples) | 151.33 µs | 151.38 µs | **1.000x** | -2.31 | **Indistinguishable** — FIPS 203 constant-time implicit rejection verified to 0.05 µs. |
-| **Hybrid Sig Non-Short-Circuit AND** (`Bad Ed25519` vs `Bad ML-DSA-87`, 500 samples) | 193.83 µs | 192.96 µs | **1.005x** | +0.74 | **Indistinguishable** — Both algorithms execute unconditionally; zero oracle leakage. |
-| **CMT-4 AEAD Rejection Path** (`Bad Commit Tag` vs `Bad Poly1305 Tag`, 1,000 samples) | 2.96 µs | 2.42 µs | 1.224x | -0.71 | **Actionable v0.2.0 observation**: `chacha20poly1305::decrypt_in_place` skips the 1 KiB ChaCha20 XOR loop on Poly1305 failure (~0.54 µs faster than valid-Poly1305 + bad-commit-tag, which still wipes plaintext via `zeroize`). Binding `wire_commit_tag` into `bound_aad` will eliminate even this sub-microsecond branch in `v0.2.0`. |
+| **ML-KEM-1024 IND-CCA2 Decapsulation** (`Valid CT` vs `Implicit Reject CT`, 1,000 samples) | 159.29 µs | 158.83 µs | **0.997x** | +0.17 | **Indistinguishable** — FIPS 203 constant-time implicit rejection verified to 0.46 µs ($|t| < 1$). |
+| **Hybrid Sig Non-Short-Circuit AND** (`Bad Ed25519` vs `Bad ML-DSA-87`, 500 samples) | 156.67 µs | 202.92 µs | 1.295x | -15.45 | Both Ed25519 and ML-DSA-87 execute unconditionally (publicly verifiable inputs; ML-DSA-87 fast-path norm check exits earlier when tampered signature violates norm bounds). |
+| **CMT-4 AEAD Rejection Path** (`Bad Commit Tag` vs `Bad Poly1305 Tag`, 1,000 samples) | 3.08 µs | 2.50 µs | 0.811x | +5.88 | `chacha20poly1305::decrypt_in_place` skips the 1 KiB ChaCha20 XOR loop on Poly1305 failure (~0.58 µs faster than valid-Poly1305 + bad-commit-tag, which still wipes plaintext via `zeroize`). |
 
 ---
 
@@ -182,9 +183,9 @@ Interleaved scatter dot plots (*titik-titik* per iteration) and overlaid histogr
 
 ---
 
-## 7. Automated Security & Conformance Test Suite (`16/16` Tests + `12/12` Attack Vectors)
+## 7. Automated Security & Conformance Test Suites (`21/21` Demo + `61/61` Upstream + `16/16` Attacks)
 
-### A. Integration, Concurrency, Entropy & Hardening Suite ([`tests/demo_tests.rs`](tests/demo_tests.rs) — `16/16 PASS`)
+### A. Demo Integration, Concurrency, Entropy & Hardening Suite ([`tests/demo_tests.rs`](tests/demo_tests.rs) — `21/21 PASS`)
 
 | # | Test Name | Verification Scope | Result |
 | ---: | :--- | :--- | :---: |
@@ -204,8 +205,13 @@ Interleaved scatter dot plots (*titik-titik* per iteration) and overlaid histogr
 | 14 | `test_14_stream_reordering_duplication_and_fake_final_rejection` | STREAM chunk reorder, duplicate replay, spoofed `is_final` flag, and 150 KB stream roundtrip | **PASS** |
 | 15 | `test_15_zeroization_locked_memory_and_process_hardening` | Compile-time `ZeroizeOnDrop`, `RLIMIT_CORE=0`, `mlock` `LockedSecret`, volatile post-drop read | **PASS** |
 | 16 | `test_16_timing_equivalence_sanity_ind_cca2_and_cmt4` | 200-sample IND-CCA2 timing symmetry gate (`0.75x .. 1.35x`) | **PASS** |
+| 17 | `test_17_authenticated_stream_suite_0005_poisoned_finish_and_fail_fast` | Suite `0x0005` Verify-before-Decrypt streaming, fail-fast chunk validation & poisoned `StreamDecryptor::finish()` defense | **PASS** |
+| 18 | `test_18_mutually_authenticated_ratchet_uks_reflection_and_nonce_tamper` | Mutually authenticated PQ Double Ratchet UKS, reflection/role-swap, and wire-nonce atomic rollback | **PASS** |
+| 19 | `test_19_zeroizing_hkdf_sha3_512_bounds_and_overflow_wipe` | RFC 5869 `kdf::hkdf_sha3_512` max 16,320 B, overflow buffer wiping, and 1-bit avalanche | **PASS** |
+| 20 | `test_20_cross_suite_confusion_matrix_all_5_suites` | Full 20-pair cross-suite confusion rejection across `0x0001..0x0005` | **PASS** |
+| 21 | `test_21_slh_dsa_256f_256s_context_bounds_and_cross_param_rejection` | FIPS 205 `255 B` / `256 B` context limits and `256f <-> 256s` cross-parameter rejection | **PASS** |
 
-### B. 12-Vector Red-Team Attack Simulator ([`examples/05_attack_simulator.rs`](examples/05_attack_simulator.rs) — `12/12 BLOCKED`)
+### B. 16-Vector Red-Team Attack Simulator ([`examples/05_attack_simulator.rs`](examples/05_attack_simulator.rs) — `16/16 BLOCKED`)
 
 | # | Attack Vector | Qrypton Response | Status |
 | ---: | :--- | :--- | :---: |
@@ -221,6 +227,16 @@ Interleaved scatter dot plots (*titik-titik* per iteration) and overlaid histogr
 | 10 | Non-Canonical ML-KEM Coeff (`>= 3329`) | `qrypton: invalid encoding` | **BLOCKED** |
 | 11 | STREAM Reordering + Truncation Attack | `authentication failed` / `invalid state` | **BLOCKED** |
 | 12 | PQ Ratchet Replay + Atomic State Defense | `qrypton: authentication failed` | **BLOCKED** |
+| 13 | Poisoned STREAM `finish()` Bypass Attempt | `qrypton: authentication failed` | **BLOCKED** |
+| 14 | Mutual Ratchet Reflection / UKS Attack | `qrypton: signature verification failed` | **BLOCKED** |
+| 15 | Cross-Suite Stream Confusion (`0x05 -> 0x03`) | `qrypton: unsupported cipher suite` | **BLOCKED** |
+| 16 | HKDF-SHA3-512 Overflow + Buffer Wipe | `cryptographic primitive failure (wiped=true)` | **BLOCKED** |
+
+### C. Upstream Workspace Verification (`code-alchemica/qrypton` @ `c03722c`)
+- **Unit tests (`src/`)**: **22 / 22 PASS**
+- **NIST ACVP + RFC KATs (`tests/nist_kat.rs`)**: **7 / 7 PASS** (FIPS 203 ML-KEM-1024, FIPS 204 ML-DSA-87, FIPS 205 SLH-DSA-256, RFC 7748 X25519, RFC 8032 Ed25519, IETF XChaCha20-Poly1305)
+- **Core Offensive/Defensive Security Suite (`tests/security_suite.rs`)**: **24 / 24 PASS**
+- **Dedicated 72-Symbol C ABI Security Suite (`crates/qrypton-ffi/tests/ffi_security_suite.rs`)**: **8 / 8 PASS** (NULL/overflow fuzz, poisoned out-params, symlink/hardlink/0600/atomic-temp file-streaming attacks, single-use pending sessions)
 
 ---
 
@@ -228,9 +244,9 @@ Interleaved scatter dot plots (*titik-titik* per iteration) and overlaid histogr
 
 - [`examples/01_zero_trust_vault.rs`](examples/01_zero_trust_vault.rs) — Authenticated secret vault (Suite `0x0002`), `RLIMIT_CORE=0`, redacted `Debug`, `"QRYP"` header telemetry
 - [`examples/02_pq_double_ratchet_chat.rs`](examples/02_pq_double_ratchet_chat.rs) — Post-quantum Double Ratchet messenger (PFS + PCS + replay & forged-ratchet atomic defense)
-- [`examples/03_encrypted_streaming_backup.rs`](examples/03_encrypted_streaming_backup.rs) — 4 MiB STREAM encrypted backup (**515.6 MiB/s**, 0.157% overhead) + truncation & trailing-byte defense
+- [`examples/03_encrypted_streaming_backup.rs`](examples/03_encrypted_streaming_backup.rs) — 4 MiB STREAM encrypted backup + truncation & trailing-byte defense
 - [`examples/04_firmware_root_of_trust.rs`](examples/04_firmware_root_of_trust.rs) — FIPS 205 SLH-DSA-SHAKE-256f & 256s stateless hash-based Root of Trust signing
-- [`examples/05_attack_simulator.rs`](examples/05_attack_simulator.rs) — Interactive 12-vector red-team offensive security suite
+- [`examples/05_attack_simulator.rs`](examples/05_attack_simulator.rs) — Interactive **16-vector** red-team offensive security suite
 - [`examples/06_password_vault_and_auth.rs`](examples/06_password_vault_and_auth.rs) — Zero-Trust Password Security: **Argon2id (64 MiB) + Qrypton CMT-4 AEAD** Password-Based Encryption (with KDF-downgrade & cross-context AAD defense) + **Database Password Auth with Qrypton Server Pepper-at-Rest** (user-bound AAD & seamless offline pepper rotation)
 
 ---

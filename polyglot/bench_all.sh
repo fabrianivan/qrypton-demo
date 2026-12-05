@@ -13,18 +13,25 @@ BUILD_DIR="$ROOT/polyglot/build"
 RES_DIR="$ROOT/results"
 mkdir -p "$REL_DIR" "$BUILD_DIR" "$RES_DIR"
 
-TARBALL="qrypton-0.1.0-aarch64-apple-darwin.tar.gz"
-BASE_URL="https://github.com/code-alchemica/qrypton/releases/download/v0.1.0"
-
-if [[ ! -f "$REL_DIR/qrypton-0.1.0-aarch64-apple-darwin/lib/libqrypton_ffi.dylib" ]]; then
-  echo "Downloading official v0.1.0 release from $BASE_URL ..."
-  curl -fsSL "$BASE_URL/$TARBALL" -o "$REL_DIR/$TARBALL"
-  curl -fsSL "$BASE_URL/SHA256SUMS.txt" -o "$REL_DIR/SHA256SUMS.txt"
-  (cd "$REL_DIR" && grep "$TARBALL" SHA256SUMS.txt | shasum -a 256 -c -)
-  tar -xzf "$REL_DIR/$TARBALL" -C "$REL_DIR"
+if [[ -n "${QRYPTON_SRC_DIR:-}" ]]; then
+  echo "Using local hardened Qrypton build from $QRYPTON_SRC_DIR ..."
+  FFI_DIR="$BUILD_DIR/local_ffi"
+  mkdir -p "$FFI_DIR/lib" "$FFI_DIR/include"
+  cp -f "$QRYPTON_SRC_DIR/target/release/libqrypton_ffi.dylib" "$FFI_DIR/lib/libqrypton_ffi.dylib"
+  cp -f "$QRYPTON_SRC_DIR/include/qrypton.h" "$FFI_DIR/include/qrypton.h"
+  cp -f "$QRYPTON_SRC_DIR/bindings/cpp/qrypton.hpp" "$FFI_DIR/include/qrypton.hpp"
+else
+  TARBALL="qrypton-0.1.0-aarch64-apple-darwin.tar.gz"
+  BASE_URL="https://github.com/code-alchemica/qrypton/releases/download/v0.1.0"
+  if [[ ! -f "$REL_DIR/qrypton-0.1.0-aarch64-apple-darwin/lib/libqrypton_ffi.dylib" ]]; then
+    echo "Downloading official v0.1.0 release from $BASE_URL ..."
+    curl -fsSL "$BASE_URL/$TARBALL" -o "$REL_DIR/$TARBALL"
+    curl -fsSL "$BASE_URL/SHA256SUMS.txt" -o "$REL_DIR/SHA256SUMS.txt"
+    (cd "$REL_DIR" && grep "$TARBALL" SHA256SUMS.txt | shasum -a 256 -c -)
+    tar -xzf "$REL_DIR/$TARBALL" -C "$REL_DIR"
+  fi
+  FFI_DIR="$REL_DIR/qrypton-0.1.0-aarch64-apple-darwin"
 fi
-
-FFI_DIR="$REL_DIR/qrypton-0.1.0-aarch64-apple-darwin"
 LIB_DIR="$FFI_DIR/lib"
 INC_DIR="$FFI_DIR/include"
 LIB_PATH="$LIB_DIR/libqrypton_ffi.dylib"

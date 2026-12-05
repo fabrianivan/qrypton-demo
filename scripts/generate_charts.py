@@ -175,7 +175,7 @@ def chart_01_aead_stream_scaling(bench: dict) -> None:
     ax2.legend(lines, [l.get_label() for l in lines], loc="lower center", frameon=True, fontsize=8.5)
 
     fig.suptitle(
-        "Qrypton v0.1.0 — Symmetric Key-Committing AEAD & STREAM Scaling (Apple M1 Pro, Release LTO)",
+        "Qrypton v0.1.0 (main @ c03722c) — Symmetric Key-Committing AEAD & STREAM Scaling (Apple M1 Pro, Release LTO)",
         fontsize=13, fontweight="bold", y=0.99,
     )
     fig.tight_layout(rect=[0, 0, 1, 0.94])
@@ -233,7 +233,7 @@ def chart_02_primitive_latency_dots(bench: dict) -> None:
     ax.set_xlabel("Latency per Operation — Log Scale (microseconds, µs)", fontweight="bold")
     ax.set_xlim(left=0.8, right=max(r["p99_us"] for r in prims) * 8.5)
     ax.set_title(
-        "Qrypton v0.1.0 — Full Latency Distribution with Individual Sample Dots (p50 ♦ | p95 | | p99 ×)",
+        "Qrypton v0.1.0 (main @ c03722c) — Full Latency Distribution with Individual Sample Dots (p50 ♦ | p95 | | p99 ×)",
         fontsize=12.5, fontweight="bold", pad=14,
     )
     style_ax(ax)
@@ -304,7 +304,7 @@ def chart_03_multicore_scaling(bench: dict) -> None:
         style_ax(ax)
 
     fig.suptitle(
-        "Qrypton v0.1.0 — Multi-Core Parallel Scaling Across 1 to 8 Threads (Apple M1 Pro, Lock-Free Per-Thread RNG)",
+        "Qrypton v0.1.0 (main @ c03722c) — Multi-Core Parallel Scaling Across 1 to 8 Threads (Apple M1 Pro, Lock-Free Per-Thread RNG)",
         fontsize=12.8, fontweight="bold", y=0.99,
     )
     fig.tight_layout(rect=[0, 0, 1, 0.93])
@@ -372,7 +372,7 @@ def chart_04_polyglot_10_languages(poly: list[dict]) -> None:
     style_ax(ax2)
 
     fig.suptitle(
-        "Qrypton v0.1.0 — All 10 Languages Calling the Official SHA-256-Verified C ABI Release (100 iters each)",
+        "Qrypton v0.1.0 (main @ c03722c) — All 10 Languages Calling Hardened libqrypton_ffi (72 C ABI Symbols, 100 iters each)",
         fontsize=12.6, fontweight="bold", y=0.98,
     )
     fig.tight_layout(rect=[0, 0, 1, 0.93])
@@ -430,7 +430,7 @@ def chart_05_sidechannel(bench: dict) -> None:
         style_ax(ax_bot)
 
     fig.suptitle(
-        "Qrypton v0.1.0 — Constant-Time & Oracle-Resistance Interleaved Timing Telemetry (A/B/B/A Protocol)",
+        "Qrypton v0.1.0 (main @ c03722c) — Constant-Time & Oracle-Resistance Interleaved Timing Telemetry (A/B/B/A Protocol)",
         fontsize=12.8, fontweight="bold", y=0.99,
     )
     fig.tight_layout(rect=[0, 0, 1, 0.94])
@@ -506,7 +506,7 @@ def chart_06_wire_overhead(bench: dict) -> None:
     style_ax(ax2)
 
     fig.suptitle(
-        "Qrypton v0.1.0 — Deterministic Wire Format & Post-Quantum Overhead Telemetry",
+        "Qrypton v0.1.0 (main @ c03722c) — Deterministic Wire Format & Post-Quantum Overhead Telemetry",
         fontsize=12.8, fontweight="bold", y=0.99,
     )
     fig.tight_layout(rect=[0, 0, 1, 0.94])

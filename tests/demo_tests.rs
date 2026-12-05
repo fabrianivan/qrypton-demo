@@ -2,13 +2,18 @@
 //! for `code-alchemica/qrypton` v0.1.0.
 
 use qrypton::aead::{
-    self, DEFAULT_CHUNK_SIZE, MIN_CHUNK_SIZE, StreamDecryptor, StreamEncryptor, decrypt_stream,
-    encrypt_stream,
+    self, DEFAULT_CHUNK_SIZE, MAX_CHUNK_SIZE, MIN_CHUNK_SIZE, StreamDecryptor, StreamEncryptor,
+    decrypt_stream, encrypt_stream,
 };
+use qrypton::kdf;
 use qrypton::kem::{self, KEM_CIPHERTEXT_LEN, PUBLIC_KEY_LEN, X25519_CT_LEN};
-use qrypton::ratchet::{HandshakeInit, HandshakeResponse, QryptonSession};
+use qrypton::ratchet::{
+    AuthenticatedHandshakeResponse, HandshakeInit, HandshakeResponse, QryptonSession,
+};
 use qrypton::sig::{self, ED25519_SIG_LEN, SIGNATURE_LEN};
-use qrypton::sig::root::{SlhDsa256fSigningKey, SlhDsa256sSigningKey};
+use qrypton::sig::root::{
+    SlhDsa256fSignature, SlhDsa256fSigningKey, SlhDsa256sSignature, SlhDsa256sSigningKey,
+};
 use qrypton::types::{
     CipherSuite, ENVELOPE_HEADER_LEN, EnvelopeHeader, MAX_ENVELOPE_PAYLOAD, NONCE_LEN,
     QRYPTON_MAGIC, QryptonAeadKey, QryptonCiphertext, QryptonNonce, QryptonPlaintext,
@@ -17,7 +22,8 @@ use qrypton::types::{
 use qrypton::{
     LockedSecret, QryptonEphemeralSecret, QryptonError, QryptonKemCiphertext, QryptonPublicKey,
     QryptonRng, QryptonSecretKey, QryptonSignature, QryptonSigningKey, QryptonVerifyingKey, Result,
-    harden_process, open, open_authenticated, open_stream, seal, seal_authenticated, seal_stream,
+    harden_process, open, open_authenticated, open_stream, open_stream_authenticated, seal,
+    seal_authenticated, seal_stream, seal_stream_authenticated,
 };
 use std::io::Cursor;
 use std::thread;
@@ -589,5 +595,201 @@ fn test_16_timing_equivalence_sanity_ind_cca2_and_cmt4() -> Result<()> {
         (0.75..=1.35).contains(&ratio),
         "Unexpected IND-CCA2 median timing divergence: ratio={ratio:.3}"
     );
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// 5. Hardened Suite 0x0005, Mutual Ratchet Auth, HKDF & Cross-Suite Matrix
+// ---------------------------------------------------------------------------
+
+#[test]
+fn test_17_authenticated_stream_suite_0005_poisoned_finish_and_fail_fast() -> Result<()> {
+    let mut rng = QryptonRng::new()?;
+    let (bob_sk, bob_pk) = kem::generate_keypair(&mut rng)?;
+    let (alice_sk, alice_vk) = sig::generate_keypair(&mut rng)?;
+    let (_eve_sk, eve_vk) = sig::generate_keypair(&mut rng)?;
+    let aad = b"auth-stream-suite-0005";
+
+    // Fail-fast chunk_size rejection emits zero preamble bytes.
+    for bad_cs in [0u32, MIN_CHUNK_SIZE - 1, MAX_CHUNK_SIZE + 1] {
+        let mut out = Vec::new();
+        assert_eq!(
+            seal_stream_authenticated(
+                &alice_sk,
+                &bob_pk,
+                aad,
+                bad_cs,
+                &mut rng,
+                &mut Cursor::new(b"payload"),
+                &mut out,
+            )
+            .err(),
+            Some(QryptonError::InvalidLength)
+        );
+        assert!(out.is_empty());
+    }
+
+    // Full multi-chunk roundtrip + Verify-before-Decrypt wrong sender + trailing byte rejection.
+    let payload: Vec<u8> = (0..12_345usize).map(|i| ((i * 29) & 0xFF) as u8).collect();
+    let mut wire = Vec::new();
+    let n = seal_stream_authenticated(
+        &alice_sk,
+        &bob_pk,
+        aad,
+        MIN_CHUNK_SIZE,
+        &mut rng,
+        &mut Cursor::new(&payload),
+        &mut wire,
+    )?;
+    assert_eq!(n, payload.len() as u64);
+
+    let mut plain = Vec::new();
+    let read = open_stream_authenticated(&alice_vk, &bob_sk, aad, &mut Cursor::new(&wire), &mut plain)?;
+    assert_eq!(read, payload.len() as u64);
+    assert_eq!(plain, payload);
+
+    plain.clear();
+    assert_eq!(
+        open_stream_authenticated(&eve_vk, &bob_sk, aad, &mut Cursor::new(&wire), &mut plain).err(),
+        Some(QryptonError::VerificationFailed)
+    );
+    assert!(plain.is_empty());
+
+    let mut trailing = wire.clone();
+    trailing.push(0x00);
+    assert_eq!(
+        open_stream_authenticated(&alice_vk, &bob_sk, aad, &mut Cursor::new(&trailing), &mut plain)
+            .err(),
+        Some(QryptonError::InvalidLength)
+    );
+
+    // Poisoned StreamDecryptor::finish() must NEVER return Ok(()) after an auth failure.
+    let key = QryptonAeadKey::generate(&mut rng)?;
+    let (mut enc, hdr) = StreamEncryptor::new(&key, aad, MIN_CHUNK_SIZE, &mut rng)?;
+    let mut c0 = enc.encrypt_next(b"chunk-0")?;
+    let _c1 = enc.encrypt_last(b"chunk-1")?;
+    *c0.last_mut().unwrap() ^= 0x01;
+    let mut dec = StreamDecryptor::new(&key, &hdr, aad)?;
+    assert_eq!(dec.decrypt_next(&c0).err(), Some(QryptonError::AuthenticationFailed));
+    assert_eq!(dec.finish().err(), Some(QryptonError::AuthenticationFailed));
+    Ok(())
+}
+
+#[test]
+fn test_18_mutually_authenticated_ratchet_uks_reflection_and_nonce_tamper() -> Result<()> {
+    let mut rng = QryptonRng::new()?;
+    let (alice_sig_sk, alice_sig_vk) = sig::generate_keypair(&mut rng)?;
+    let (bob_sig_sk, bob_sig_vk) = sig::generate_keypair(&mut rng)?;
+    let (bob_kem_sk, bob_kem_pk) = kem::generate_keypair(&mut rng)?;
+    let (eve_sig_sk, eve_sig_vk) = sig::generate_keypair(&mut rng)?;
+    let (eve_kem_sk, _) = kem::generate_keypair(&mut rng)?;
+    let ctx = b"mutual-ratchet-demo";
+
+    let (pending, auth_init) =
+        QryptonSession::initiate_authenticated(&alice_sig_sk, &bob_sig_vk, &bob_kem_pk, ctx, &mut rng)?;
+
+    // UKS attack: relaying init to Eve or verifying with wrong initiator VK fails.
+    assert_eq!(
+        QryptonSession::respond_authenticated(&eve_sig_sk, &eve_kem_sk, &alice_sig_vk, &auth_init, ctx, &mut rng).err(),
+        Some(QryptonError::VerificationFailed)
+    );
+    assert_eq!(
+        QryptonSession::respond_authenticated(&bob_sig_sk, &bob_kem_sk, &eve_sig_vk, &auth_init, ctx, &mut rng).err(),
+        Some(QryptonError::VerificationFailed)
+    );
+
+    // Reflection attack: feeding Alice's own init bytes back as response fails.
+    let (p_ref, i_ref) =
+        QryptonSession::initiate_authenticated(&alice_sig_sk, &alice_sig_vk, &bob_kem_pk, b"ref", &mut rng)?;
+    let ref_resp = AuthenticatedHandshakeResponse::from_bytes(&i_ref.to_bytes())?;
+    assert_eq!(p_ref.finish(&ref_resp).err(), Some(QryptonError::VerificationFailed));
+
+    // Complete legitimate handshake & verify atomic rollback on 1-bit wire nonce tamper.
+    let (mut bob, auth_resp) =
+        QryptonSession::respond_authenticated(&bob_sig_sk, &bob_kem_sk, &alice_sig_vk, &auth_init, ctx, &mut rng)?;
+    let mut alice = pending.finish(&auth_resp)?;
+    assert_eq!(alice.session_id(), bob.session_id());
+
+    let wire = alice.encrypt_message(b"hello-mutual-pq", b"aad")?;
+    let mut bad_nonce = wire.clone();
+    bad_nonce[ENVELOPE_HEADER_LEN + 17 + 2] ^= 0x80;
+    assert_eq!(bob.decrypt_message(&bad_nonce, b"aad").err(), Some(QryptonError::AuthenticationFailed));
+    assert_eq!(bob.decrypt_message(&wire, b"aad")?.as_slice(), b"hello-mutual-pq");
+    Ok(())
+}
+
+#[test]
+fn test_19_zeroizing_hkdf_sha3_512_bounds_and_overflow_wipe() -> Result<()> {
+    let mut max_okm = vec![0u8; 255 * 64];
+    kdf::hkdf_sha3_512(b"salt", b"ikm", b"info", &mut max_okm)?;
+    assert!(max_okm.iter().any(|&b| b != 0));
+
+    let mut overflow = vec![0xAAu8; 255 * 64 + 1];
+    assert_eq!(
+        kdf::hkdf_sha3_512(b"salt", b"ikm", b"info", &mut overflow).err(),
+        Some(QryptonError::CryptoFailure)
+    );
+    assert!(overflow.iter().all(|&b| b == 0), "HKDF overflow must wipe caller buffer");
+
+    let mut a = [0u8; 64];
+    let mut b = [0u8; 64];
+    kdf::hkdf_sha3_512(b"salt", b"ikm", b"info-a", &mut a)?;
+    kdf::hkdf_sha3_512(b"salt", b"ikm", b"info-b", &mut b)?;
+    assert_ne!(a, b);
+    Ok(())
+}
+
+#[test]
+fn test_20_cross_suite_confusion_matrix_all_5_suites() -> Result<()> {
+    let mut rng = QryptonRng::new()?;
+    let (bob_sk, bob_pk) = kem::generate_keypair(&mut rng)?;
+    let (alice_sk, alice_vk) = sig::generate_keypair(&mut rng)?;
+    let pt = b"cross-suite-demo";
+    let aad = b"aad";
+
+    let w1 = seal(&bob_pk, pt, aad, &mut rng)?;
+    let w2 = seal_authenticated(&alice_sk, &bob_pk, pt, aad, &mut rng)?;
+    let mut w3 = Vec::new();
+    seal_stream(&bob_pk, aad, MIN_CHUNK_SIZE, &mut rng, &mut Cursor::new(pt), &mut w3)?;
+    let (pending, init) = QryptonSession::initiate(&bob_pk, b"s4", &mut rng)?;
+    let (mut bob_s, resp) = QryptonSession::respond(&bob_sk, &init, b"s4", &mut rng)?;
+    let mut alice_s = pending.finish(&resp)?;
+    let w4 = alice_s.encrypt_message(pt, aad)?;
+    let mut w5 = Vec::new();
+    seal_stream_authenticated(&alice_sk, &bob_pk, aad, MIN_CHUNK_SIZE, &mut rng, &mut Cursor::new(pt), &mut w5)?;
+
+    for (suite, wire) in [(1u16, &w1), (2, &w2), (3, &w3), (4, &w4), (5, &w5)] {
+        if suite != 1 { assert!(open(&bob_sk, wire, aad).is_err()); }
+        if suite != 2 { assert!(open_authenticated(&alice_vk, &bob_sk, wire, aad).is_err()); }
+        if suite != 3 { assert!(open_stream(&bob_sk, aad, &mut Cursor::new(wire), &mut Vec::new()).is_err()); }
+        if suite != 4 { assert!(bob_s.decrypt_message(wire, aad).is_err()); }
+        if suite != 5 {
+            assert!(open_stream_authenticated(&alice_vk, &bob_sk, aad, &mut Cursor::new(wire), &mut Vec::new()).is_err());
+        }
+    }
+    assert_eq!(bob_s.decrypt_message(&w4, aad)?.as_slice(), pt);
+    Ok(())
+}
+
+#[test]
+fn test_21_slh_dsa_256f_256s_context_bounds_and_cross_param_rejection() -> Result<()> {
+    let mut rng = QryptonRng::new()?;
+    let sk_f = SlhDsa256fSigningKey::generate(&mut rng)?;
+    let vk_f = sk_f.verifying_key();
+    let sk_s = SlhDsa256sSigningKey::generate(&mut rng)?;
+    let vk_s = sk_s.verifying_key();
+
+    let max_ctx = [0x5Au8; 255];
+    let over_ctx = [0x5Au8; 256];
+    assert_eq!(sk_f.sign(b"m", &over_ctx, &mut rng).err(), Some(QryptonError::ContextTooLong));
+    assert_eq!(sk_s.sign(b"m", &over_ctx, &mut rng).err(), Some(QryptonError::ContextTooLong));
+
+    let sig_f = sk_f.sign(b"m", &max_ctx, &mut rng)?;
+    vk_f.verify(b"m", &max_ctx, &sig_f)?;
+    assert_eq!(SlhDsa256sSignature::from_bytes(&sig_f.to_bytes()).err(), Some(QryptonError::InvalidLength));
+
+    let sig_s = sk_s.sign(b"m", b"ctx-s", &mut rng)?;
+    vk_s.verify(b"m", b"ctx-s", &sig_s)?;
+    assert_eq!(SlhDsa256fSignature::from_bytes(&sig_s.to_bytes()).err(), Some(QryptonError::InvalidLength));
     Ok(())
 }
